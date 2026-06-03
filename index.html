@@ -1,0 +1,758 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>School Management System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: #f4f4f4;
+}
+
+header {
+    background: #2c3e50;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.container {
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+}
+
+input, select, button {
+    padding: 8px;
+    margin: 5px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+}
+
+th {
+    background: #3498db;
+    color: white;
+}
+
+button {
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>School Management System</h2>
+</header>
+
+<div class="container">
+
+<!-- ================= STUDENTS ================= -->
+<div class="card">
+<h3>Students</h3>
+
+<input id="name" placeholder="Student Name">
+
+<select id="class">
+<option>Nursery</option><option>LKG</option><option>UKG</option>
+<option>1</option><option>2</option><option>3</option>
+<option>4</option><option>5</option><option>6</option>
+<option>7</option><option>8</option><option>9</option><option>10</option>
+</select>
+
+<select id="section">
+<option>A</option>
+<option>B</option>
+</select>
+
+<input id="schoolFee" type="number" placeholder="School Fee Paid">
+<input id="totalSchoolFee" type="number" placeholder="Total School Fee">
+
+<input id="busFee" type="number" placeholder="Bus Fee Paid">
+<input id="totalBusFee" type="number" placeholder="Total Bus Fee">
+
+<button onclick="addStudent()">Save Student</button>
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Class</th>
+<th>Section</th>
+
+<th>School Paid</th>
+<th>School Total</th>
+<th>School Remaining Balance</th>
+
+<th>Bus Paid</th>
+<th>Bus Total</th>
+<th>Bus Remaining Balance</th>
+
+<th>Total Remaining Balance</th>
+
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="studentTable"></tbody>
+</table>
+</div>
+
+<!-- ================= STAFF ================= -->
+<div class="card">
+<h3>Staff Salary</h3>
+
+<input id="staffName" placeholder="Staff Name">
+<input id="salaryPaid" type="number" placeholder="Salary Paid">
+<input id="salaryTotal" type="number" placeholder="Total Salary">
+
+<button onclick="addStaff()">Save Staff</button>
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Paid</th>
+<th>Total</th>
+<th>Remaining Balance</th>
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="staffTable"></tbody>
+</table>
+</div>
+
+<!-- ================= CHART ================= -->
+<div class="card">
+<h3>Graph</h3>
+<canvas id="chart"></canvas>
+</div>
+
+</div>
+
+<script>
+let students = JSON.parse(localStorage.getItem("students")) || [];
+let staff = JSON.parse(localStorage.getItem("staff")) || [];
+
+let editStudentIndex = -1;
+let editStaffIndex = -1;
+
+/* ================= STUDENTS ================= */
+
+function addStudent() {
+    const s = {
+        name: name.value,
+        class: class.value,
+        section: section.value,
+        schoolFee: +schoolFee.value,
+        totalSchoolFee: +totalSchoolFee.value,
+        busFee: +busFee.value,
+        totalBusFee: +totalBusFee.value
+    };
+
+    if (editStudentIndex >= 0) {
+        students[editStudentIndex] = s;
+        editStudentIndex = -1;
+    } else {
+        students.push(s);
+    }
+
+    localStorage.setItem("students", JSON.stringify(students));
+    renderStudents();
+    updateChart();
+}
+
+function renderStudents() {
+    studentTable.innerHTML = "";
+
+    students.forEach((s, i) => {
+
+        let schoolRemaining = s.totalSchoolFee - s.schoolFee;
+        let busRemaining = s.totalBusFee - s.busFee;
+
+        let totalRemaining = schoolRemaining + busRemaining;
+
+        studentTable.innerHTML += `
+        <tr>
+            <td>${s.name}</td>
+            <td>${s.class}</td>
+            <td>${s.section}</td>
+
+            <td>${s.schoolFee}</td>
+            <td>${s.totalSchoolFee}</td>
+            <td>${schoolRemaining}</td>
+
+            <td>${s.busFee}</td>
+            <td>${s.totalBusFee}</td>
+            <td>${busRemaining}</td>
+
+            <td><b>${totalRemaining}</b></td>
+
+            <td>
+                <button onclick="editStudent(${i})">Edit</button>
+                <button onclick="deleteStudent(${i})">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+function editStudent(i) {
+    let s = students[i];
+
+    name.value = s.name;
+    class.value = s.class;
+    section.value = s.section;
+    schoolFee.value = s.schoolFee;
+    totalSchoolFee.value = s.totalSchoolFee;
+    busFee.value = s.busFee;
+    totalBusFee.value = s.totalBusFee;
+
+    editStudentIndex = i;
+}
+
+function deleteStudent(i) {
+    students.splice(i, 1);
+    localStorage.setItem("students", JSON.stringify(students));
+    renderStudents();
+    updateChart();
+}
+
+/* ================= STAFF ================= */
+
+function addStaff() {
+    const s = {
+        name: staffName.value,
+        paid: +salaryPaid.value,
+        total: +salaryTotal.value
+    };
+
+    if (editStaffIndex >= 0) {
+        staff[editStaffIndex] = s;
+        editStaffIndex = -1;
+    } else {
+        staff.push(s);
+    }
+
+    localStorage.setItem("staff", JSON.stringify(staff));
+    renderStaff();
+    updateChart();
+}
+
+function renderStaff() {
+    staffTable.innerHTML = "";
+
+    staff.forEach((s, i) => {
+
+        let remaining = s.total - s.paid;
+
+        staffTable.innerHTML += `
+        <tr>
+            <td>${s.name}</td>
+            <td>${s.paid}</td>
+            <td>${s.total}</td>
+            <td><b>${remaining}</b></td>
+
+            <td>
+                <button onclick="editStaff(${i})">Edit</button>
+                <button onclick="deleteStaff(${i})">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+function editStaff(i) {
+    let s = staff[i];
+
+    staffName.value = s.name;
+    salaryPaid.value = s.paid;
+    salaryTotal.value = s.total;
+
+    editStaffIndex = i;
+}
+
+function deleteStaff(i) {
+    staff.splice(i, 1);
+    localStorage.setItem("staff", JSON.stringify(staff));
+    renderStaff();
+    updateChart();
+}
+
+/* ================= CHART ================= */
+
+let chart;
+
+function updateChart() {
+
+    let studentCount = students.length;
+
+    let totalFees = students.reduce((a,b)=>a+(b.schoolFee+b.busFee),0);
+    let totalRemaining = students.reduce((a,b)=>
+        a + ((b.totalSchoolFee + b.totalBusFee) - (b.schoolFee + b.busFee)),0);
+
+    let salaryPaid = staff.reduce((a,b)=>a+b.paid,0);
+    let salaryRemaining = staff.reduce((a,b)=>a+(b.total-b.paid),0);
+
+    if(chart) chart.destroy();
+
+    chart = new Chart(document.getElementById("chart"),{
+        type:"bar",
+        data:{
+            labels:[
+                "Students",
+                "Fees Collected",
+                "Total Remaining Balance",
+                "Salary Paid",
+                "Salary Remaining Balance"
+            ],
+            datasets:[{
+                data:[
+                    studentCount,
+                    totalFees,
+                    totalRemaining,
+                    salaryPaid,
+                    salaryRemaining
+                ]
+            }]
+        }
+    });
+}
+
+/* INIT */
+renderStudents();
+renderStaff();
+updateChart();
+
+</script>
+
+</body>
+</html>
+body {
+    font-family: Arial, sans-serif;
+    margin: 0;
+    background: #f4f4f4;
+}
+
+header {
+    background: #2c3e50;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.container {
+    padding: 20px;
+}
+
+h2 {
+    color: #2c3e50;
+}
+
+input, select, button {
+    padding: 8px;
+    margin: 5px;
+}
+
+button {
+    cursor: pointer;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    background: white;
+}
+
+.table th, .table td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+}
+
+.table th {
+    background: #3498db;
+    color: white;
+}
+
+.btn {
+    padding: 5px 10px;
+    border: none;
+    color: white;
+}
+
+.edit {
+    background: orange;
+}
+
+.delete {
+    background: red;
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>School Management System</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<style>
+body {
+    font-family: Arial;
+    margin: 0;
+    background: #f4f4f4;
+}
+
+header {
+    background: #2c3e50;
+    color: white;
+    padding: 15px;
+    text-align: center;
+}
+
+.container {
+    padding: 20px;
+}
+
+.card {
+    background: white;
+    padding: 15px;
+    margin-bottom: 20px;
+    border-radius: 8px;
+}
+
+input, select, button {
+    padding: 8px;
+    margin: 5px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+}
+
+th, td {
+    border: 1px solid #ddd;
+    padding: 8px;
+    text-align: center;
+}
+
+th {
+    background: #3498db;
+    color: white;
+}
+
+button {
+    cursor: pointer;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h2>School Management System</h2>
+</header>
+
+<div class="container">
+
+<!-- ================= STUDENTS ================= -->
+<div class="card">
+<h3>Students</h3>
+
+<input id="name" placeholder="Student Name">
+
+<select id="class">
+<option>Nursery</option><option>LKG</option><option>UKG</option>
+<option>1</option><option>2</option><option>3</option>
+<option>4</option><option>5</option><option>6</option>
+<option>7</option><option>8</option><option>9</option><option>10</option>
+</select>
+
+<select id="section">
+<option>A</option>
+<option>B</option>
+</select>
+
+<input id="schoolFee" type="number" placeholder="School Fee Paid">
+<input id="totalSchoolFee" type="number" placeholder="Total School Fee">
+
+<input id="busFee" type="number" placeholder="Bus Fee Paid">
+<input id="totalBusFee" type="number" placeholder="Total Bus Fee">
+
+<button onclick="addStudent()">Save Student</button>
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Class</th>
+<th>Section</th>
+
+<th>School Paid</th>
+<th>School Total fee</th>
+<th>School Remaining Balance</th>
+
+<th>Bus Paid</th>
+<th>Bus Total</th>
+<th>Bus Remaining Balance</th>
+
+<th>Total Remaining Balance</th>
+
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="studentTable"></tbody>
+</table>
+</div>
+
+<!-- ================= STAFF ================= -->
+<div class="card">
+<h3>Staff Salary</h3>
+
+<input id="staffName" placeholder="Staff Name">
+<input id="salaryPaid" type="number" placeholder="Salary Paid">
+<input id="salaryTotal" type="number" placeholder="Total Salary">
+
+<button onclick="addStaff()">Save Staff</button>
+
+<table>
+<thead>
+<tr>
+<th>Name</th>
+<th>Paid</th>
+<th>Total</th>
+<th>Remaining Balance</th>
+<th>Actions</th>
+</tr>
+</thead>
+
+<tbody id="staffTable"></tbody>
+</table>
+</div>
+
+<!-- ================= CHART ================= -->
+<div class="card">
+<h3>Graph</h3>
+<canvas id="chart"></canvas>
+</div>
+
+</div>
+
+<script>
+let students = JSON.parse(localStorage.getItem("students")) || [];
+let staff = JSON.parse(localStorage.getItem("staff")) || [];
+
+let editStudentIndex = -1;
+let editStaffIndex = -1;
+
+/* ================= STUDENTS ================= */
+
+function addStudent() {
+    const s = {
+        name: name.value,
+        class: class.value,
+        section: section.value,
+        schoolFee: +schoolFee.value,
+        totalSchoolFee: +totalSchoolFee.value,
+        busFee: +busFee.value,
+        totalBusFee: +totalBusFee.value
+    };
+
+    if (editStudentIndex >= 0) {
+        students[editStudentIndex] = s;
+        editStudentIndex = -1;
+    } else {
+        students.push(s);
+    }
+
+    localStorage.setItem("students", JSON.stringify(students));
+    renderStudents();
+    updateChart();
+}
+
+function renderStudents() {
+    studentTable.innerHTML = "";
+
+    students.forEach((s, i) => {
+
+        let schoolRemaining = s.totalSchoolFee - s.schoolFee;
+        let busRemaining = s.totalBusFee - s.busFee;
+
+        let totalRemaining = schoolRemaining + busRemaining;
+
+        studentTable.innerHTML += `
+        <tr>
+            <td>${s.name}</td>
+            <td>${s.class}</td>
+            <td>${s.section}</td>
+
+            <td>${s.schoolFee}</td>
+            <td>${s.totalSchoolFee}</td>
+            <td>${schoolRemaining}</td>
+
+            <td>${s.busFee}</td>
+            <td>${s.totalBusFee}</td>
+            <td>${busRemaining}</td>
+
+            <td><b>${totalRemaining}</b></td>
+
+            <td>
+                <button onclick="editStudent(${i})">Edit</button>
+                <button onclick="deleteStudent(${i})">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+function editStudent(i) {
+    let s = students[i];
+
+    name.value = s.name;
+    class.value = s.class;
+    section.value = s.section;
+    schoolFee.value = s.schoolFee;
+    totalSchoolFee.value = s.totalSchoolFee;
+    busFee.value = s.busFee;
+    totalBusFee.value = s.totalBusFee;
+
+    editStudentIndex = i;
+}
+
+function deleteStudent(i) {
+    students.splice(i, 1);
+    localStorage.setItem("students", JSON.stringify(students));
+    renderStudents();
+    updateChart();
+}
+
+/* ================= STAFF ================= */
+
+function addStaff() {
+    const s = {
+        name: staffName.value,
+        paid: +salaryPaid.value,
+        total: +salaryTotal.value
+    };
+
+    if (editStaffIndex >= 0) {
+        staff[editStaffIndex] = s;
+        editStaffIndex = -1;
+    } else {
+        staff.push(s);
+    }
+
+    localStorage.setItem("staff", JSON.stringify(staff));
+    renderStaff();
+    updateChart();
+}
+
+function renderStaff() {
+    staffTable.innerHTML = "";
+
+    staff.forEach((s, i) => {
+
+        let remaining = s.total - s.paid;
+
+        staffTable.innerHTML += `
+        <tr>
+            <td>${s.name}</td>
+            <td>${s.paid}</td>
+            <td>${s.total}</td>
+            <td><b>${remaining}</b></td>
+
+            <td>
+                <button onclick="editStaff(${i})">Edit</button>
+                <button onclick="deleteStaff(${i})">Delete</button>
+            </td>
+        </tr>`;
+    });
+}
+
+function editStaff(i) {
+    let s = staff[i];
+
+    staffName.value = s.name;
+    salaryPaid.value = s.paid;
+    salaryTotal.value = s.total;
+
+    editStaffIndex = i;
+}
+
+function deleteStaff(i) {
+    staff.splice(i, 1);
+    localStorage.setItem("staff", JSON.stringify(staff));
+    renderStaff();
+    updateChart();
+}
+
+/* ================= CHART ================= */
+
+let chart;
+
+function updateChart() {
+
+    let studentCount = students.length;
+
+    let totalFees = students.reduce((a,b)=>a+(b.schoolFee+b.busFee),0);
+    let totalRemaining = students.reduce((a,b)=>
+        a + ((b.totalSchoolFee + b.totalBusFee) - (b.schoolFee + b.busFee)),0);
+
+    let salaryPaid = staff.reduce((a,b)=>a+b.paid,0);
+    let salaryRemaining = staff.reduce((a,b)=>a+(b.total-b.paid),0);
+
+    if(chart) chart.destroy();
+
+    chart = new Chart(document.getElementById("chart"),{
+        type:"bar",
+        data:{
+            labels:[
+                "Students",
+                "Fees Collected",
+                "Total Remaining Balance",
+                "Salary Paid",
+                "Salary Remaining Balance"
+            ],
+            datasets:[{
+                data:[
+                    studentCount,
+                    totalFees,
+                    totalRemaining,
+                    salaryPaid,
+                    salaryRemaining
+                ]
+            }]
+        }
+    });
+}
+
+/* INIT */
+renderStudents();
+renderStaff();
+updateChart();
+
+</script>
+
+</body>
+</html>
